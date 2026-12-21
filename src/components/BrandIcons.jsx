@@ -17,7 +17,12 @@ export const XIcon = (p) => (
   <svg {...base} {...p}><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.6l5.24 6.93 6.06-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z"/></svg>
 )
 
+export const GoogleIcon = (p) => (
+  <svg {...base} {...p}><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95L12 2.5z"/></svg>
+)
+
 export const icons = {
+  google: GoogleIcon,
   instagram: InstagramIcon,
   facebook: FacebookIcon,
   youtube: YoutubeIcon,

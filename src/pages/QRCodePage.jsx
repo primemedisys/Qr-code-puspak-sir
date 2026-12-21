@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 import { motion } from 'framer-motion'
-import { Download, Copy, Printer, Check, TriangleAlert, ArrowLeft } from 'lucide-react'
+import { Download, Copy, Printer, Check, TriangleAlert, ArrowLeft, Bone, UserRound, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { doctor } from '../config/doctor.js'
 
@@ -16,8 +16,9 @@ const QR_OPTIONS = {
 const isDevUrl = (url) => /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|192\.168\.|10\.)/i.test(url)
 
 export default function QRCodePage() {
-  const canvasRef = useRef(null)
+  const [qrSrc, setQrSrc] = useState('')
   const [copied, setCopied] = useState(false)
+  const [imgFailed, setImgFailed] = useState(false)
 
   // Always points to the homepage "/", never /qr.
   const siteUrl = useMemo(() => {
@@ -26,9 +27,14 @@ export default function QRCodePage() {
   }, [])
   const blocked = isDevUrl(siteUrl)
 
+  // Render to an <img> (not a canvas): qrcode's canvas renderer writes fixed pixel
+  // width/height inline, which overrode our CSS and caused the horizontal overflow.
   useEffect(() => {
-    if (!canvasRef.current) return
-    QRCode.toCanvas(canvasRef.current, siteUrl, { ...QR_OPTIONS, width: DISPLAY_SIZE }).catch(console.error)
+    let alive = true
+    QRCode.toDataURL(siteUrl, { ...QR_OPTIONS, width: DISPLAY_SIZE })
+      .then((url) => alive && setQrSrc(url))
+      .catch(console.error)
+    return () => { alive = false }
   }, [siteUrl])
 
   const download = async () => {
@@ -57,60 +63,90 @@ export default function QRCodePage() {
   }
 
   const btn =
-    'inline-flex min-h-[clamp(40px,6vh,48px)] items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:cursor-not-allowed disabled:opacity-40'
+    'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:cursor-not-allowed disabled:opacity-40'
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white print:h-auto print:overflow-visible">
-      <div className="h-1.5 w-full bg-gradient-to-r from-navy via-navy-soft to-teal no-print shrink-0" aria-hidden="true" />
-      <main className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col justify-evenly px-5 py-[1.5vh]">
-        <Link to="/" className="no-print inline-flex items-center gap-1.5 text-sm font-medium text-navy/60 hover:text-teal">
+    <div className="min-h-dvh bg-gradient-to-b from-sky to-white print:min-h-0 print:bg-white">
+      <div className="no-print h-1.5 w-full bg-gradient-to-r from-navy via-navy-soft to-teal" aria-hidden="true" />
+      <main className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-4 py-6 print:max-w-none print:p-0">
+        <Link to="/" className="no-print inline-flex w-fit items-center gap-1.5 text-sm font-medium text-navy/60 hover:text-teal">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to profile
         </Link>
 
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center">
-          <h1 className="text-[clamp(22px,4vh,36px)] font-bold tracking-tight text-navy">Your Official QR Code</h1>
-          <p className="mt-1 text-[clamp(13px,2vh,16px)] text-navy/70">Scan to Connect with {doctor.name}</p>
-        </motion.div>
-
         {blocked && (
-          <div role="alert" className="no-print mt-6 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <div role="alert" className="no-print flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <p>
-              This QR points to a local/development address (<strong>{siteUrl}</strong>), so it would not work for patients. Download and
+              This QR points to a local/development address, so it would not work for patients. Download and
               print are disabled. Set <code className="font-mono">VITE_PUBLIC_SITE_URL</code> to your production domain in Vercel, redeploy,
               and open <code className="font-mono">/qr</code> on the live site.
             </p>
           </div>
         )}
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.15, duration: 0.5 }}
-          className="mx-auto aspect-square w-[min(100%,42vh)] rounded-3xl border border-line bg-white p-3 shadow-[0_10px_40px_rgba(11,37,69,0.10)]"
+        <motion.article
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="print-card overflow-hidden box-border w-full rounded-3xl border-[3px] border-teal bg-white shadow-[0_20px_60px_rgba(11,37,69,0.18)]"
         >
-          <canvas
-            ref={canvasRef}
-            role="img"
-            aria-label={`QR code linking to ${siteUrl}`}
-            className="block h-full w-full"
-            style={{ imageRendering: 'pixelated' }}
-          />
-        </motion.div>
+          {/* Header */}
+          <header className="relative bg-gradient-to-br from-navy via-navy-soft to-teal px-5 pb-12 pt-6 text-center text-white">
+            <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" aria-hidden="true" />
+            <div className="absolute -left-12 bottom-0 h-32 w-32 rounded-full bg-white/10" aria-hidden="true" />
+            <p className="relative inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.18em]">
+              <Bone className="h-3.5 w-3.5" aria-hidden="true" /> {doctor.clinic}
+            </p>
+            <div className="relative mx-auto mt-5 h-36 w-36 overflow-hidden rounded-full border-[5px] border-white bg-sky shadow-xl ring-4 ring-teal-soft">
+              {imgFailed ? (
+                <div className="flex h-full w-full items-center justify-center text-navy/40"><UserRound className="h-16 w-16" strokeWidth={1.25} /></div>
+              ) : (
+                <img src={doctor.photo} alt={`Portrait of ${doctor.name}`} className="h-full w-full object-cover" onError={() => setImgFailed(true)} />
+              )}
+            </div>
+            <h1 className="relative mt-4 text-2xl font-bold tracking-tight sm:text-3xl">{doctor.name}</h1>
+            <p className="relative mt-1 text-sm font-medium text-white/90 sm:text-base">{doctor.designation}</p>
+          </header>
 
-        <p className="break-all text-center font-mono text-xs text-navy/60">{siteUrl}</p>
-        <p className="text-center text-sm font-semibold text-teal">{doctor.clinic}</p>
+          {/* QR */}
+          <section className="relative -mt-8 px-5 pb-6 text-center">
+            <div className="mx-auto box-border w-[min(100%,280px)] rounded-2xl border-[3px] border-teal bg-white p-2 shadow-[0_10px_30px_rgba(11,37,69,0.15)] print:break-inside-avoid">
+              {qrSrc ? (
+                <img
+                  src={qrSrc}
+                  alt={`QR code linking to ${siteUrl}`}
+                  width={DISPLAY_SIZE}
+                  height={DISPLAY_SIZE}
+                  className="mx-auto block aspect-square h-auto w-full bg-white object-contain"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              ) : (
+                <div className="aspect-square w-full" aria-hidden="true" />
+              )}
+            </div>
+            <h2 className="mt-5 text-xl font-bold text-navy sm:text-2xl">Scan to Connect with {doctor.name}</h2>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-snug text-navy/70">{doctor.welcome}</p>
+            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-sky px-4 py-1.5 text-xs text-navy">
+              <Smartphone className="h-4 w-4 text-teal" aria-hidden="true" /> Open your phone camera and point it at the code
+            </p>
+          </section>
+
+          {/* Footer */}
+          <footer className="bg-navy px-5 py-3 text-center text-white">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/90">{doctor.clinic}</p>
+          </footer>
+        </motion.article>
 
         <div className="no-print grid gap-2 sm:grid-cols-3">
           <button onClick={download} disabled={blocked} className={`${btn} bg-navy text-white hover:bg-navy-soft`}>
-            <Download className="h-5 w-5" aria-hidden="true" /> Download QR Code as PNG
+            <Download className="h-5 w-5" aria-hidden="true" /> Download PNG
           </button>
           <button onClick={copy} className={`${btn} border border-line bg-white text-navy hover:bg-sky`}>
             {copied ? <Check className="h-5 w-5 text-teal" aria-hidden="true" /> : <Copy className="h-5 w-5" aria-hidden="true" />}
             {copied ? 'Copied!' : 'Copy Website URL'}
           </button>
           <button onClick={() => window.print()} disabled={blocked} className={`${btn} border border-line bg-white text-navy hover:bg-sky`}>
-            <Printer className="h-5 w-5" aria-hidden="true" /> Print QR Code
+            <Printer className="h-5 w-5" aria-hidden="true" /> Print (Color)
           </button>
         </div>
         <p className="sr-only" aria-live="polite">{copied ? 'Website URL copied to clipboard' : ''}</p>

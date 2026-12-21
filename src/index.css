@@ -17,4 +17,6 @@ body { margin: 0; -webkit-tap-highlight-color: transparent; font-family: var(--f
   @page { margin: 12mm; }
   .no-print { display: none !important; }
   body { background: #fff; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-card { box-shadow: none !important; break-inside: avoid; }
 }

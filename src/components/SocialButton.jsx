@@ -14,6 +14,7 @@ const brand = {
   youtube: 'bg-[#ff0000]',
   whatsapp: 'bg-[#25d366]',
   x: 'bg-black',
+  google: 'bg-gradient-to-br from-[#4285f4] via-[#ea4335] to-[#fbbc05]',
 }
 
 export default function SocialButton({ link }) {
